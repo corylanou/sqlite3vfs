@@ -44,27 +44,25 @@ type VFS interface {
 	FullPathname(name string) string
 }
 
-// FilenameOpener is an optional interface that a VFS may implement to
-// receive the full SQLite filename object during open, including any URI
-// parameters supplied by the caller. When a VFS implements FilenameOpener,
-// OpenFilename is called instead of Open.
-//
-// This allows VFS implementations to read per-connection configuration
-// supplied via URI parameters (e.g. "file:test.db?vfs=myvfs&key=value"),
-// which is the only SQLite-supported mechanism for thread-safe,
-// per-connection VFS configuration at open time.
+// FilenameOpener is an optional interface that VFS implementations can
+// implement to receive URI parameters supplied in the filename.
 type FilenameOpener interface {
+	// OpenFilename is called instead of VFS.Open when a VFS implements
+	// this interface. The Filename preserves any URI parameters parsed by
+	// SQLite from the connection string (e.g. "file:app.db?vfs=myvfs&key=value"),
+	// enabling thread-safe per-connection VFS configuration at open time.
 	OpenFilename(name Filename, flags OpenFlag) (File, OpenFlag, error)
 }
 
-// Filename represents a SQLite filename and any URI parameters associated
-// with it. It is passed to FilenameOpener.OpenFilename.
+// Filename represents a SQLite filename passed to xOpen, along with any
+// URI parameters attached to it.
 type Filename struct {
 	name          string
 	uriParameters map[string]string
 }
 
-// NewFilename constructs a Filename. The uriParameters map is copied.
+// NewFilename returns a Filename with the given name and a copy of the
+// supplied URI parameters.
 func NewFilename(name string, uriParameters map[string]string) Filename {
 	f := Filename{name: name}
 	if len(uriParameters) != 0 {
@@ -76,7 +74,7 @@ func NewFilename(name string, uriParameters map[string]string) Filename {
 	return f
 }
 
-// String returns the database filename (without URI parameters).
+// String returns the filename.
 func (f Filename) String() string {
 	return f.name
 }

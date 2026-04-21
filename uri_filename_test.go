@@ -13,7 +13,8 @@ import (
 func TestRegisterVFS_FilenameURIParameters(t *testing.T) {
 	vfsName := fmt.Sprintf("uri-capture-%s", strings.ReplaceAll(t.Name(), "/", "-"))
 	vfs := &capturingVFS{}
-	if err := RegisterVFS(vfsName, vfs); err != nil {
+	err := RegisterVFS(vfsName, vfs)
+	if err != nil {
 		t.Fatal(err)
 	}
 
@@ -21,9 +22,14 @@ func TestRegisterVFS_FilenameURIParameters(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer db.Close()
+	t.Cleanup(func() {
+		if err := db.Close(); err != nil {
+			t.Fatal(err)
+		}
+	})
 
-	if err := db.Ping(); err == nil {
+	err = db.Ping()
+	if err == nil {
 		t.Fatal("expected open failure from capturing VFS")
 	}
 

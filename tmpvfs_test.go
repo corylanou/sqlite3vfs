@@ -2,6 +2,7 @@ package sqlite3vfs
 
 import (
 	"errors"
+	"io"
 	"io/ioutil"
 	"os"
 	"path/filepath"
@@ -127,13 +128,19 @@ func (tf *TmpFile) Sync(flag SyncType) error {
 }
 
 func (tf *TmpFile) FileSize() (int64, error) {
-	cur, _ := tf.f.Seek(0, os.SEEK_CUR)
-	end, err := tf.f.Seek(0, os.SEEK_END)
+	cur, err := tf.f.Seek(0, io.SeekCurrent)
 	if err != nil {
 		return 0, err
 	}
 
-	tf.f.Seek(cur, os.SEEK_SET)
+	end, err := tf.f.Seek(0, io.SeekEnd)
+	if err != nil {
+		return 0, err
+	}
+
+	if _, err := tf.f.Seek(cur, io.SeekStart); err != nil {
+		return 0, err
+	}
 	return end, nil
 }
 

@@ -36,7 +36,7 @@ func newVFS(name string, goVFS ExtendedVFSv1, maxPathName int) error {
 //export goVFSOpen
 func goVFSOpen(cvfs *C.sqlite3_vfs, name *C.char, retFile *C.sqlite3_file, flags C.int, outFlags *C.int) C.int {
 
-	filename := openFilenameFromC(name)
+	fileName := openFilenameFromC(name)
 
 	vfs := vfsFromC(cvfs)
 
@@ -46,9 +46,9 @@ func goVFSOpen(cvfs *C.sqlite3_vfs, name *C.char, retFile *C.sqlite3_file, flags
 		err      error
 	)
 	if opener, ok := vfs.(FilenameOpener); ok {
-		file, retFlags, err = opener.OpenFilename(filename, OpenFlag(flags))
+		file, retFlags, err = opener.OpenFilename(fileName, OpenFlag(flags))
 	} else {
-		file, retFlags, err = vfs.Open(filename.String(), OpenFlag(flags))
+		file, retFlags, err = vfs.Open(fileName.String(), OpenFlag(flags))
 	}
 	if err != nil {
 		return errToC(err)
@@ -504,14 +504,6 @@ func errToC(err error) C.int {
 	return C.int(GenericError.code)
 }
 
-// openFilenameFromC converts a sqlite3_filename passed to xOpen into a
-// Filename, capturing any URI parameters attached to the filename. The
-// pointer is valid for the duration of the xOpen call, so callers must
-// copy any data they wish to retain.
-//
-// The returned Filename's name is the filename being opened. For
-// journal or WAL opens this is the journal or WAL path, not the
-// database path.
 func openFilenameFromC(name *C.char) Filename {
 	if name == nil {
 		return NewFilename("", nil)
