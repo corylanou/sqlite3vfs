@@ -44,6 +44,63 @@ type VFS interface {
 	FullPathname(name string) string
 }
 
+// FilenameOpener is an optional interface that a VFS may implement to
+// receive the full SQLite filename object during open, including any URI
+// parameters supplied by the caller. When a VFS implements FilenameOpener,
+// OpenFilename is called instead of Open.
+//
+// This allows VFS implementations to read per-connection configuration
+// supplied via URI parameters (e.g. "file:test.db?vfs=myvfs&key=value"),
+// which is the only SQLite-supported mechanism for thread-safe,
+// per-connection VFS configuration at open time.
+type FilenameOpener interface {
+	OpenFilename(name Filename, flags OpenFlag) (File, OpenFlag, error)
+}
+
+// Filename represents a SQLite filename and any URI parameters associated
+// with it. It is passed to FilenameOpener.OpenFilename.
+type Filename struct {
+	name          string
+	uriParameters map[string]string
+}
+
+// NewFilename constructs a Filename. The uriParameters map is copied.
+func NewFilename(name string, uriParameters map[string]string) Filename {
+	f := Filename{name: name}
+	if len(uriParameters) != 0 {
+		f.uriParameters = make(map[string]string, len(uriParameters))
+		for k, v := range uriParameters {
+			f.uriParameters[k] = v
+		}
+	}
+	return f
+}
+
+// String returns the database filename (without URI parameters).
+func (f Filename) String() string {
+	return f.name
+}
+
+// URIParameter returns the value of the named URI parameter and whether
+// it was present.
+func (f Filename) URIParameter(name string) (string, bool) {
+	v, ok := f.uriParameters[name]
+	return v, ok
+}
+
+// URIParameters returns a copy of all URI parameters, or nil if none
+// were supplied.
+func (f Filename) URIParameters() map[string]string {
+	if len(f.uriParameters) == 0 {
+		return nil
+	}
+	m := make(map[string]string, len(f.uriParameters))
+	for k, v := range f.uriParameters {
+		m[k] = v
+	}
+	return m
+}
+
 type ExtendedVFSv1 interface {
 	VFS
 
